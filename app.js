@@ -1159,7 +1159,7 @@ function viewGuia() {
 
 
 /* ---------- Versión y novedades ---------- */
-const APP_VER = 79;
+const APP_VER = 80;
 const NEWS = [
   'Nuevo botón "Reg PC" junto a cada control de Planificar: tócalo al pasar por un control para registrar la hora, sin necesidad de abrir el modo en vivo. Tócalo otra vez para quitar el registro.',
   'Cambiar de día: en Tu semana puedes mover un entrenamiento futuro a otro día; el cambio queda en intervals.icu y llega a tu Garmin. Hay un tutorial nuevo en la Guía.',
@@ -2139,7 +2139,17 @@ function semDays(a, sh) {
     const m = mv[d.date];
     if (p && m && m.name === p.name) { ghost = m.to; p = null; }
     Object.keys(mv).forEach((f) => { if (mv[f].to === d.date) { const q = planFor(f); if (q && q.name === mv[f].name && !p) { p = q; from = f; } } });
-    return { date: d.date, today: d.today, done: d.done, p, ghost, from, wd: d.wd, blocks: p ? (semBlocks(d.date, p) || (from ? semBlocks(from, p) : null)) : null };
+    /* v80: si el plan de Camino no trae ese día, la sesión sale de intervals.icu (fuente de verdad del calendario) */
+    let icu = null;
+    if (!p && !ghost && !DEMO) {
+      const l = (ST.blk && ST.blk[d.date]) || [];
+      if (l.length) {
+        const e0 = l.find((e) => !/opcional/i.test(e.name || '')) || l[0], mins = e0.blocks ? e0.blocks.reduce((x, k) => x + k.m, 0) : 0;
+        p = { name: e0.name || 'Entrenamiento', min: Math.round(mins) || e0.min || 0, icu: 1, extra: l.filter((e) => e !== e0).map((e) => e.name || 'Entrenamiento') };
+        icu = e0;
+      }
+    }
+    return { date: d.date, today: d.today, done: d.done, p, ghost, from, wd: d.wd, blocks: p ? (icu ? icu.blocks : (semBlocks(d.date, p) || (from ? semBlocks(from, p) : null))) : null };
   });
 }
 async function semFetch(ws, we, as) {
@@ -2156,7 +2166,7 @@ async function semFetch(ws, we, as) {
     const ev = await r.json(); if (!Array.isArray(ev)) throw new Error('formato');
     const ft = as ? 0 : ftpNow(), seen = {};
     let nW = 0, nB = 0;
-    ev.forEach((e) => { if (e.category !== 'WORKOUT' || !e.start_date_local) return; const d = String(e.start_date_local).slice(0, 10); if (!seen[d]) { seen[d] = 1; B[d] = []; } const bl = icuBlocks(e, ft); nW++; if (bl) nB++; B[d].push({ id: e.id, name: e.name || '', blocks: bl }); });
+    ev.forEach((e) => { if (e.category !== 'WORKOUT' || !e.start_date_local) return; const d = String(e.start_date_local).slice(0, 10); if (!seen[d]) { seen[d] = 1; B[d] = []; } const bl = icuBlocks(e, ft); nW++; if (bl) nB++; B[d].push({ id: e.id, name: e.name || '', blocks: bl, min: Math.round((Number(e.moving_time) || 0) / 60) }); });
     for (let k = 0; k < 7; k++) { const t = parse(ws); t.setDate(t.getDate() + k); const d = ymd(t); if (!seen[d]) delete B[d]; }
     S[ws] = { at: Date.now(), ok: true, nW, nB };
   } catch (e) { S[ws] = { at: Date.now(), err: true, code: String((e && e.message) || e).slice(0, 40) }; }
@@ -2190,12 +2200,12 @@ function semMi() {
   const stt = (ST.blkSt || {})[first], loading = !DEMO && ST.user && (!stt || stt.busy), noDet = !DEMO && stt && stt.err;
   let out = '<div class="row between g8" style="align-items:flex-end"><div class="col g4"><div class="muted" style="font-size:14px">' + esc(shortDate(first)) + ' – ' + esc(shortDate(last)) + '</div><h2 class="sm-h">' + ttl + '</h2></div><div class="row g8"><button type="button" class="chip sm-nav" data-a="semShift" data-v="' + (sh - 1) + '"' + (sh <= -8 ? ' disabled' : '') + ' aria-label="Semana anterior">‹</button><button type="button" class="chip sm-nav" data-a="semShift" data-v="' + (sh + 1) + '"' + (sh >= 12 ? ' disabled' : '') + ' aria-label="Semana siguiente">›</button></div></div>';
   out += '<div class="sm-vsw" role="group" aria-label="Elegir vista de la semana"><span class="sm-vl">Vista</span><button type="button" class="sm-vb' + (vw === 'B' ? ' on' : '') + '" data-a="semView" data-v="B" aria-pressed="' + (vw === 'B') + '">' + SM_IB + 'Carrusel</button><button type="button" class="sm-vb' + (vw === 'C' ? ' on' : '') + '" data-a="semView" data-v="C" aria-pressed="' + (vw === 'C') + '">' + SM_IC + 'Mosaico</button></div>';
-  if (!nPlan) return out + '<section class="card col g8"><p class="soft">No hay entrenamientos en tu plan para esta semana.</p></section>';
+  if (!nPlan) return out + '<section class="card col g8"><p class="soft">' + (loading ? 'Buscando tus entrenamientos en intervals.icu…' : (noDet ? 'No pude leer tus entrenamientos desde intervals.icu ahora (código: ' + esc(stt.code || '?') + '). Vuelve a intentar en un minuto.' : 'No hay entrenamientos programados para esta semana.')) + '</p></section>';
   if (vw === 'C') out += '<div class="sm-gridC">' + ds.map((d) => semTile(d, true, false)).join('') + '</div>';
   else {
     const d = ds.find((x) => x.date === sel), st = d && d.blocks ? blkStats(d.blocks) : null, mins = st ? st.mins : (d && d.p ? d.p.min || 0 : 0);
     out += '<div class="sm-rail" id="semRail">' + ds.map((x) => semTile(x, false, x.date === sel)).join('') + '</div>';
-    if (d && d.p) out += '<section class="sm-focus" aria-label="Entrenamiento seleccionado"><div class="sm-nm">' + esc(d.p.name) + '</div><div class="sm-sb">' + esc(WDF[d.wd]) + ' ' + parse(d.date).getDate() + ' · ' + sMin(mins) + (d.p.km ? ' · ' + d.p.km + ' km' : '') + (d.done ? ' · hecho' : '') + '</div><div class="sm-fg">' + blkChart(d.blocks, { h: 150, minf: 0.012, ftp: true }) + '</div>'
+    if (d && d.p) out += '<section class="sm-focus" aria-label="Entrenamiento seleccionado"><div class="sm-nm">' + esc(d.p.name) + '</div><div class="sm-sb">' + esc(WDF[d.wd]) + ' ' + parse(d.date).getDate() + ' · ' + sMin(mins) + (d.p.km ? ' · ' + d.p.km + ' km' : '') + (d.done ? ' · hecho' : '') + '</div>' + (d.p.extra && d.p.extra.length ? '<div class="sm-sb">También ese día: ' + d.p.extra.map(esc).join(' · ') + '</div>' : '') + '<div class="sm-fg">' + blkChart(d.blocks, { h: 150, minf: 0.012, ftp: true }) + '</div>'
       + (st ? '<div class="sm-meta"><span><b>' + sMin(st.mins) + '</b></span>' + (st.hr ? '<span>máx. <b>' + Math.round(st.max) + ' %</b> de tu FC</span>' : '<span>TSS ≈ <b>' + st.tss + '</b></span><span>IF <b>' + st.IF.toFixed(2).replace('.', ',') + '</b></span>') + '</div>' + zbarHtml(st) : '<p class="muted" style="font-size:13px;margin:8px 0 0">' + (loading ? 'Buscando el detalle de intervalos…' : 'No se encontró el detalle de intervalos de esta sesión. Se muestra solo la duración del plan.') + '</p>')
       + '<button type="button" class="btn" data-a="semOpen" data-v="' + d.date + '" style="margin-top:12px;justify-content:center">Ver detalle' + (DEMO || d.done || d.date < off(0) ? '' : ' y cambiar de día') + '</button></section>';
     else out += '<section class="sm-focus"><div class="sm-nm">Descanso</div><div class="sm-sb">Sin entrenamiento este día. Recupera para lo que viene.</div></section>';
@@ -2214,7 +2224,7 @@ function viewSemana() {
   return out + '</div></div>';
 }
 function semMvHtml(d, p) {
-  const today = off(0); if (!p || d < today || DEMO || UI.asId || !ST.user) return '';
+  const today = off(0); if (!p || d < today || DEMO || UI.asId || !ST.user || (p.extra && p.extra.length)) return '';
   const mv = UI.mv && UI.mv.date === d ? UI.mv : null;
   if (mv && mv.done) return '<div class="col g4" style="background:var(--good-soft);border-radius:12px;padding:10px 12px"><b style="color:var(--good)">Movido al ' + esc(WDF[parse(mv.done).getDay()]) + ' ' + esc(shortDate(mv.done)) + '</b><span class="muted" style="font-size:13px">Quedó en intervals.icu. Garmin lo recibe en unas horas.</span></div>';
   if (mv && mv.open) {
@@ -2238,6 +2248,7 @@ function semSheetHtml() {
   const rng = (k) => k.h ? (Math.round(k.p) === Math.round(k.p2) ? Math.round(k.p) + ' % FC' : Math.round(k.p) + '–' + Math.round(k.p2) + ' % FC') + (k.bpm ? ' · ' + k.bpm : '') + (k.cad ? ' · ' + k.cad + ' rpm' : '') : (Math.round(k.p) === Math.round(k.p2) ? Math.round(k.p) + ' %' : Math.round(k.p) + (k.rp ? ' → ' : '–') + Math.round(k.p2) + ' %') + (ft ? ' · ' + (Math.round(k.p * ft / 100) === Math.round(k.p2 * ft / 100) ? Math.round(k.p * ft / 100) + ' W' : Math.round(k.p * ft / 100) + (k.rp ? ' → ' : '–') + Math.round(k.p2 * ft / 100) + ' W') : '') + (k.cad ? ' · ' + k.cad + ' rpm' : '');
   const row = (k, lbl) => { const z = zOfB(k); return '<div class="sm-step" style="--zc:' + (k.u ? 'var(--ctl)' : zc(z)) + '"><div><div class="t">' + esc(lbl) + '</div><div class="d">' + sMin(k.m) + ' · ' + (k.u ? 'sin objetivo' : rng(k)) + '</div></div><span class="z">' + (k.u ? '—' : 'Z' + z) + '</span></div>'; };
   let out = '<div class="inner"><div class="stack"><div class="row between"><div class="col g4"><div class="muted" style="font-size:14px;text-transform:capitalize">' + esc(WDF[d.wd]) + ' ' + esc(shortDate(date)) + '</div><h1 class="title">' + esc(p.name) + '</h1></div><button type="button" class="x" data-a="semClose" style="color:var(--text);min-height:44px;padding:0 8px">Cerrar</button></div>';
+  if (p.extra && p.extra.length) out += '<div class="sm-tip"><b>También ese día:</b> ' + p.extra.map(esc).join(' · ') + '</div>';
   out += '<div class="sm-big">' + blkChart(b, { axis: true, h: 190, pick: true, sel: UI.sd.blk }) + '</div>';
   out += '<div class="sm-tip">' + (sel ? '<b>' + esc(sel.t || 'Bloque') + '</b> · ' + sMin(sel.m) + ' · ' + (sel.u ? 'sin objetivo' : rng(sel) + ' · ' + zNameB(sel)) : (b ? 'Toca un bloque del gráfico para ver su detalle.' : 'No se encontró el detalle de intervalos de esta sesión; se muestra la duración del plan.')) + '</div>';
   if (b && b[0].e) out += '<p class="soft" style="font-size:13px">Dibujado a partir del texto del entrenamiento. Los tramos en azul no indican intensidad.</p>';
