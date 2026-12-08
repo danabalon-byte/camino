@@ -1158,7 +1158,7 @@ function viewGuia() {
 
 
 /* ---------- Versión y novedades ---------- */
-const APP_VER = 80;
+const APP_VER = 81;
 const NEWS = [
   'Nuevo botón "Reg PC" junto a cada control de Planificar: tócalo al pasar por un control para registrar la hora, sin necesidad de abrir el modo en vivo. Tócalo otra vez para quitar el registro.',
   'Cambiar de día: en Tu semana puedes mover un entrenamiento futuro a otro día; el cambio queda en intervals.icu y llega a tu Garmin. Hay un tutorial nuevo en la Guía.',
