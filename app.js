@@ -1096,7 +1096,6 @@ function manageCard(a) {
   // vista del atleta
   if (isOwner()) { const nOn = LIB_TOOLS.filter((t) => libOn(a, t.id)).length; out += mrow(nOn ? 'var(--good)' : 'var(--muted)', 'Herramientas', [nOn ? nOn + (nOn === 1 ? ' herramienta activa' : ' herramientas activas') : 'Sin herramientas extra', 'Se gestionan en Biblioteca'], '<button type="button" class="chip" data-a="libAth" data-v="' + esc(a.id) + '">Abrir</button>'); }
   out += mrow('var(--accent2)', 'Ver la app como ' + esc(a.first), ['Solo lectura: Hoy, Datos y Ruta tal como los ve'], '<button type="button" class="chip" data-a="verComo" data-v="' + esc(a.id) + '">Abrir</button>');
-  if (isOwner()) out += mrow('var(--muted)', 'Historial de Tally', ['Trae sus check-ins anteriores a la app', 'No pisa los días que ya tiene'], '<button type="button" class="chip" data-a="importTally" data-v="' + esc(a.id) + '"' + (UI.busy ? ' disabled' : '') + '>Importar</button>');
   return out + '</section>';
 }
 function parsePlan(text) {
@@ -1563,7 +1562,6 @@ function viewAjustes() {
     const dRow = (r, ttl, sub) => { const dl = demoLink(r); return '<div class="col g8"><div><b>' + ttl + '</b><div class="muted" style="font-size:13px">' + sub + '</div></div><div class="demolink" id="demolink-' + r + '" tabindex="0">' + esc(dl) + '</div><div class="row g10 wrap"><button type="button" class="btn primary" data-a="copyDemo" data-v="' + r + '" style="flex:1;min-width:130px;justify-content:center;white-space:nowrap"><span>Copiar enlace</span></button><a class="btn" href="' + esc(dl) + '" target="_blank" rel="noopener" style="flex:1;min-width:130px;background:var(--surface2);text-decoration:none;color:var(--text);justify-content:center;white-space:nowrap"><span>' + (r === 'real' ? 'Abrir app' : 'Abrir demo') + '</span></a></div></div>'; };
     out += '<section class="card col g14" aria-label="Compartir la app"><div class="eyebrow">Compartir la app</div>' + dRow('real', 'App real', 'Para atletas y coaches que ya tienes: entran con su cuenta de Google y quedan pendientes hasta que los autorices.') + '<div style="height:1px;background:var(--line)"></div><p class="soft" style="font-size:15px">Para mostrarla, cualquiera puede probar Camino con <b>datos ficticios</b>, sin iniciar sesión ni usar su Gmail. No toca datos reales ni los de tus atletas.</p>' + dRow('atleta', 'Demo de atleta', 'Entra directo como atleta: Hoy, Datos, Ruta, Ajustes y Guía.') + '<div style="height:1px;background:var(--line)"></div>' + dRow('coach', 'Demo de coach', 'Entra directo a la Cabina, con atletas, alertas y buzón.') + '</section>';
   }
-  if (isOwner() && !DEMO && ST.user) out += '<section class="card col g12" aria-label="Importar historial"><div class="eyebrow">Historial de Tally</div><p class="soft" style="font-size:14px">Trae tus check-ins anteriores de Tally a tu propia cuenta. No pisa los días que ya tienes.</p><button type="button" class="btn ghost" data-a="importTally" data-v="' + esc(ST.user.uid) + '" style="border:1.5px solid var(--line);color:var(--text)"' + (UI.busy ? ' disabled' : '') + '><span>Importar mi historial</span></button></section>';
   out += '<section class="card col g8" aria-label="Créditos"><div class="eyebrow">Créditos</div><p class="soft" style="font-size:14px">Iconos: Phosphor Icons (licencia MIT). Figura del cuerpo: body-muscles de Ivan Vulović (licencia Apache-2.0), adaptada por Camino. Los textos de licencia están junto a la app, en los archivos LICENSE-phosphor-icons.txt, LICENSE-body-muscles.txt y NOTICE-body-muscles.txt.</p></section>';
   if (!isCoach() || !DEMO) { const tc = ST.user ? on(meA(), off(0)) : null; if (tc) out += '<section class="card col g10" aria-label="Mis datos"><div class="eyebrow">Mis datos</div>' + (UI.confirmDel ? '<p class="soft" style="font-size:14px">¿Borrar el registro de hoy? Se elimina de tu historial y tu coach dejará de verlo.</p><div class="row g8 wrap"><button type="button" class="chip" data-a="delCk" style="border-color:var(--bad);color:var(--bad)">Sí, borrar</button><button type="button" class="chip" data-a="delNo">Cancelar</button></div>' : '<button type="button" class="btn ghost" data-a="delAsk" style="border:1.5px solid var(--line);color:var(--bad)"><span>Borrar el registro de hoy</span></button>') + '</section>'; }
   out += '<section class="card col g12" aria-label="Ayuda"><div class="eyebrow">Ayuda</div><button type="button" class="btn ghost" data-a="tour" style="border:1.5px solid var(--line);color:var(--text)"><span>Ver recorrido de bienvenida</span></button></section>';
@@ -2493,23 +2491,6 @@ const ACT = {
   fcZoom() { fzOpen(false); },
   fcZoomClose() { fzClose(); },
   editCk() { UI.feedback = null; UI.confirmDel = false; ACT.start(); },
-  async importTally(v) {
-    if (UI.busy || !v) return;
-    const p = (ST.athletes || []).find((x) => x.id === v) || (ST.user && ST.user.uid === v ? ST.profile : null); if (!p) return;
-    UI.busy = true; render();
-    try {
-      const r = await fetch('./tally-import.json', { cache: 'no-store' }); if (!r.ok) throw new Error('Falta el archivo tally-import.json en el repositorio.');
-      const data = await r.json(), em = String(p.email || '').toLowerCase(), fn = firstName(p.name || '').toLowerCase();
-      const ds = (data.datasets || []).find((x) => x.email && x.email === em) || (data.datasets || []).find((x) => String(x.name || '').toLowerCase() === fn);
-      if (!ds) { say('No encuentro historial de Tally para ' + (p.name || 'este atleta') + '.'); UI.busy = false; render(); return; }
-      let ok = 0, skip = 0, bad = 0;
-      for (const c of ds.checkins) {
-        try { await be.importCheckin(v, c); ok++; } catch (e) { if (e && /permission|denied|exists/i.test(String(e.code || e.message))) skip++; else bad++; }
-      }
-      say(ok + ' días importados' + (skip ? ', ' + skip + ' ya existían y se dejaron igual' : '') + (bad ? ', ' + bad + ' con error' : '') + '.', bad ? 'err' : 'ok');
-    } catch (e) { say(e && e.message ? e.message : friendly(e)); }
-    UI.busy = false; render();
-  },
   delAsk() { UI.confirmDel = true; render(); },
   delNo() { UI.confirmDel = false; render(); },
   async delCk() {
@@ -2846,7 +2827,7 @@ document.addEventListener('pointerdown', wbMove);
 document.addEventListener('pointerdown', fcMove);
 document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'gtrack') guiaSync(); }, true);
 
-['accept','saveMeta','importTally','fbMark','fbDel','preset','copyDemo','accTeam','accAth','accEdit','accProf','propOk','propNo'].forEach((k) => { const f = ACT[k]; if (typeof f === 'function') ACT[k] = function () { if (!isOwner()) { say('Solo el coach principal puede hacer esto.'); return; } return f.apply(this, arguments); }; });
+['accept','saveMeta','fbMark','fbDel','preset','copyDemo','accTeam','accAth','accEdit','accProf','propOk','propNo'].forEach((k) => { const f = ACT[k]; if (typeof f === 'function') ACT[k] = function () { if (!isOwner()) { say('Solo el coach principal puede hacer esto.'); return; } return f.apply(this, arguments); }; });
 ['sendReply','nextReply','saveHist','savePlan'].forEach((k) => { const f = ACT[k]; if (typeof f === 'function') ACT[k] = function () { if (!canEdit()) { say('Tu cuenta está en solo lectura: pídele al coach principal el permiso para editar.'); return; } return f.apply(this, arguments); }; });
 ['bioOk','bioNo','bioSet'].forEach((k) => { const f = ACT[k]; if (typeof f === 'function') ACT[k] = function () { if (!(canEdit() && canProfile())) { say('Necesitas permiso de edición y de perfil para cambiar medidas.'); return; } return f.apply(this, arguments); }; });
 /* ---------- Planificar: eventos, track GPX y controles (v55) ---------- */

@@ -13,3 +13,4 @@ Sitio estático (sin build) + Firebase (Auth con Google y Firestore, proyecto `c
 
 ## Reglas
 No guardar en este repositorio: correos personales, claves privadas, cuentas de servicio ni datos de atletas.
+El repositorio y el sitio (GitHub Pages) son públicos: cualquier archivo que se suba aquí queda publicado en Internet. Los datos de atletas viven solo en Firestore.
