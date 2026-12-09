@@ -50,9 +50,10 @@ service cloud.firestore {
         && request.resource.data.pending == true;
       allow update: if signedIn() && (
         (request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'pending', 'reminder', 'createdAt', 'coachId', 'team', 'shareKm', 'access'])
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'pending', 'reminder', 'createdAt', 'coachId', 'team', 'shareKm', 'access', 'features'])
           && request.resource.data.get('shareKm', true) is bool
           && request.resource.data.get('access', null) == resource.data.get('access', null)
+          && request.resource.data.get('features', null) == resource.data.get('features', null)
           && request.resource.data.get('email', null) == resource.data.get('email', null)
           && request.resource.data.get('role', null) == resource.data.get('role', null)
           && request.resource.data.get('coachId', null) == resource.data.get('coachId', null)
@@ -64,6 +65,14 @@ service cloud.firestore {
           && request.resource.data.coachId == request.auth.uid
           && request.resource.data.team in ['grnt', 'zn']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coachId', 'team', 'pending']))
+        ||
+        // Herramientas por persona (Biblioteca): solo el coach principal, solo el campo features y solo con estos interruptores.
+        (isCoachOf(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['features'])
+          && request.resource.data.features is map
+          && request.resource.data.features.keys().hasOnly(['planificar', 'semana'])
+          && request.resource.data.features.get('planificar', false) is bool
+          && request.resource.data.features.get('semana', false) is bool)
         ||
         (isCoach() && resource.data.get('role', '') == 'viewer' && resource.data.get('coachId', '') == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['access'])
@@ -81,7 +90,7 @@ service cloud.firestore {
     match /users/{uid}/checkins/{date} {
       allow read: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || isViewerOf(uid));
       allow create, update: if signedIn()
-        && (request.auth.uid == uid || (isCoachOf(uid) && request.method == 'create' && request.resource.data.get('src', null) == 'tally'))
+        && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['src', 'date', 'type', 'mood', 'sleepH', 'sleepQ', 'legs', 'stress', 'rpe', 'heat', 'hard', 'hardInfo', 'prev', 'prevInfo', 'pain', 'comment', 'activity', 'act2', 'fuel', 'skip', 'restOk', 'ts'])
         && date == request.resource.data.date
         && request.resource.data.type in ['actividad', 'bienestar', 'descanso']
@@ -182,6 +191,42 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Panel semanal (v67): un documento por semana. El coach lee y escribe todos (los de sus atletas y los suyos); el atleta y su lector solo leen los aprobados.
+    function panelStaff(uid) { return isCoach() && (request.auth.uid == uid || isCoachOf(uid)) || viewerEdits(uid); }
+    match /users/{uid}/panel/{week} {
+      allow read: if signedIn() && (panelStaff(uid)
+        || ((request.auth.uid == uid || isViewerOf(uid)) && resource.data.get('status', '') == 'approved'));
+      allow create, update: if signedIn() && panelStaff(uid)
+        && request.resource.data.keys().hasOnly(['status', 'week', 'weekStart', 'asOf', 'partial', 'refs', 'sessions', 'blocks', 'plan', 'weeks', 'hist', 'tramos', 'texts', 'src', 'genAt', 'approvedAt', 'updatedAt']);
+      allow delete: if signedIn() && panelStaff(uid);
+    }
+
+    // Eventos del atleta (carreras, salidas, resultados): los escribe él; su coach y su lector los leen.
+    match /users/{uid}/events/{id} {
+      allow read: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || isViewerOf(uid));
+      allow create, update: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || viewerEdits(uid))
+        && request.resource.data.keys().hasOnly(['name', 'date', 'start', 'kind', 'km', 'speed', 'mspeed', 'stop', 'track', 'ctl', 'nut', 'safe', 'result', 'liveBak', 'liveAt', 'updatedAt']);
+      allow delete: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || viewerEdits(uid));
+    }
+
+    // Rutas guardadas del atleta.
+    // Solo las escribe la sincronización (firebase-admin, que no pasa por estas reglas): ningún cliente escribe aquí.
+    match /users/{uid}/routes/{id} {
+      allow read: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || isViewerOf(uid));
+      allow write: if false;
+    }
+
+    // Mensajes coach principal <-> coach de apoyo: un hilo por coach de apoyo (coachChat/{vid}/msgs).
+    match /coachChat/{vid}/msgs/{id} {
+      allow read: if signedIn() && (isCoach() || (isViewer() && request.auth.uid == vid));
+      allow create: if signedIn() && (isCoach() || (isViewer() && request.auth.uid == vid))
+        && request.resource.data.keys().hasOnly(['by', 'byName', 'text', 'ts'])
+        && request.resource.data.get('by', '') == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 4000
+        && request.resource.data.ts is number;
+      allow update, delete: if false;
+    }
+
     // Historial de forma y salidas: lo carga solo su coach (desde intervals.icu); el atleta lo lee.
     match /users/{uid}/history/{doc} {
       allow read: if signedIn() && (request.auth.uid == uid || isCoachOf(uid) || isViewerOf(uid));
@@ -243,6 +288,26 @@ service cloud.firestore {
     match /teams/{teamId}/meta/{doc} {
       allow read: if signedIn() && (isCoach() || me().get('team', '') == teamId || (isViewer() && teamId in acc().get('teams', [])));
       allow write: if isCoach();
+    }
+
+    // Seguimiento familiar sin cuenta (Camino Ruta v3).
+    // - Lectura: solo "get" (nunca list) y solo si el token existe y no venció.
+    // - Escritura: solo con sesión y sobre documentos propios. Vence en 7 días como máximo.
+    match /tracks/{token} {
+      allow get: if token.size() >= 22 && resource.data.exp > request.time.toMillis();
+      allow create: if request.auth != null && token.size() >= 22 && token.size() <= 40
+        && request.resource.data.keys().hasOnly(['owner', 'u', 'exp', 'j'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.u is number
+        && request.resource.data.exp is number && request.resource.data.exp <= request.time.toMillis() + 7 * 86400000
+        && request.resource.data.j is string && request.resource.data.j.size() <= 9000;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'u', 'exp', 'j'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.u is number
+        && request.resource.data.exp is number && request.resource.data.exp <= request.time.toMillis() + 7 * 86400000
+        && request.resource.data.j is string && request.resource.data.j.size() <= 9000;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
     }
   }
 }
