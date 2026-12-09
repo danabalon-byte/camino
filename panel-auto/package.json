@@ -1,0 +1,9 @@
+{
+  "name": "panel-auto",
+  "private": true,
+  "type": "module",
+  "description": "Borrador semanal del Panel de Camino desde intervals.icu (GitHub Action).",
+  "dependencies": {
+    "firebase-admin": "12.7.0"
+  }
+}
