@@ -17,14 +17,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Instalar firebase-admin
-        run: npm install firebase-admin@12 --no-audit --no-fund --silent
+      - name: Instalar dependencias (versiones fijas, sin scripts)
+        working-directory: panel-auto
+        run: npm ci --ignore-scripts --no-audit --no-fund --silent
       - name: Crear script
         run: |
-          cat > sync.mjs <<'JS'
+          cat > panel-auto/sync.mjs <<'JS'
           // Sincroniza forma (CTL/ATL), carga diaria exacta (l = TSS del día) y fechas de salidas desde intervals.icu hacia Firestore (users/{uid}/history/current).
           // Se ejecuta en GitHub Actions. Los registros de Actions son públicos: aquí NO se imprimen correos, IDs ni datos de atletas.
           import admin from 'firebase-admin';
@@ -154,4 +158,5 @@ jobs:
           ICU_MAP: ${{ secrets.ICU_MAP }}
           ICU_MAP_EXTRA: ${{ vars.ICU_MAP_EXTRA }}
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        working-directory: panel-auto
         run: node sync.mjs
