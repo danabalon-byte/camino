@@ -1,0 +1,42 @@
+# Arma el BORRADOR del Panel semanal desde intervals.icu. Nunca aprueba: el coach lo aprueba en la app.
+# Lanzado a mano, la casilla "simulacion" (marcada por defecto) solo lee y cuenta, sin escribir en Firestore.
+name: Panel semanal automático (borrador)
+
+on:
+  schedule:
+    - cron: '23 11 * * 1'   # lunes 11:23 UTC (08:23 en Chile en horario de verano)
+  workflow_dispatch:
+    inputs:
+      simulacion:
+        description: 'Simulación: solo lee y cuenta, no escribe en Firestore'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panel-auto
+  cancel-in-progress: false
+
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias (versiones fijas, sin scripts)
+        working-directory: panel-auto
+        run: npm ci --ignore-scripts --no-audit --no-fund --silent
+      - name: Generar borradores
+        working-directory: panel-auto
+        env:
+          DRY: ${{ inputs.simulacion && '1' || '' }}
+          ICU_API_KEY: ${{ secrets.ICU_API_KEY }}
+          ICU_MAP: ${{ secrets.ICU_MAP }}
+          ICU_MAP_EXTRA: ${{ vars.ICU_MAP_EXTRA }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node panel-auto.mjs
