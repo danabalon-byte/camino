@@ -1,0 +1,42 @@
+name: recordatorio-telegram
+
+on:
+  schedule:
+    # 07:00 Chile (verano UTC-3 = 10:00 UTC; invierno UTC-4 = 11:00 UTC).
+    # El script solo actúa cuando la hora local de Chile coincide.
+    - cron: "0 10,11 * * *"
+    # 20:00 Chile domingo (resumen) y revisión de respuestas por la noche.
+    - cron: "0 23,0 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "diario | semanal | respuestas | auto"
+        default: "auto"
+      simulacion:
+        description: "Simulación: lee y cuenta, no envía mensajes"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar recordatorio
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ATLETA: ${{ secrets.TELEGRAM_CHAT_ATLETA }}
+          TELEGRAM_CHAT_COACH: ${{ secrets.TELEGRAM_CHAT_COACH }}
+          INTERVALS_API_KEY: ${{ secrets.ICU_API_KEY }}
+          INTERVALS_ATLETA: ${{ secrets.INTERVALS_ATLETA }}
+          MODO: ${{ github.event.inputs.modo || 'auto' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.simulacion == 'true' && '1' || '0' }}
+        run: python recordatorio/recordatorio.py
