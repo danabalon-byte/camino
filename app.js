@@ -1159,7 +1159,8 @@ function viewGuia() {
 
 
 /* ---------- Versión y novedades ---------- */
-const APP_VER = 81;
+const APP_VER = 81; // versión de las Novedades (tour). El aviso de actualización usa SW_VER, que sigue al número de camino-shell-v en sw.js.
+const SW_VER = 83;
 const NEWS = [
   'Nuevo botón "Reg PC" junto a cada control de Planificar: tócalo al pasar por un control para registrar la hora, sin necesidad de abrir el modo en vivo. Tócalo otra vez para quitar el registro.',
   'Cambiar de día: en Tu semana puedes mover un entrenamiento futuro a otro día; el cambio queda en intervals.icu y llega a tu Garmin. Hay un tutorial nuevo en la Guía.',
@@ -3493,7 +3494,7 @@ async function checkUpdate() {
   if (DEMO || updShown || location.protocol.indexOf('http') !== 0) return;
   try {
     const r = await fetch('./sw.js?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-    const m = /camino-shell-v(\d+)/.exec(await r.text()); if (!m || Number(m[1]) <= APP_VER) return;
+    const m = /camino-shell-v(\d+)/.exec(await r.text()); if (!m || Number(m[1]) <= SW_VER) return;
     updShown = true;
     const el = document.createElement('div'); el.className = 'updbar'; el.setAttribute('role', 'status');
     el.innerHTML = '<span>Hay una versión nueva de Camino.</span><button type="button" id="updgo">Actualizar</button>';
