@@ -1,16 +1,20 @@
-# Arma el BORRADOR del Panel semanal desde intervals.icu. Nunca aprueba: el coach lo aprueba en la app.
+# Arma el BORRADOR del Panel semanal desde intervals.icu. Publica las cifras (status approved) sin paso manual.
 # Lanzado a mano, la casilla "simulacion" (marcada por defecto) solo lee y cuenta, sin escribir en Firestore.
 name: Panel semanal automático (borrador)
 
 on:
   schedule:
-    - cron: '23 11 * * 1'   # lunes 11:23 UTC (08:23 en Chile en horario de verano)
+    - cron: '23 11 * * *'   # todos los dias 11:23 UTC (08:23 en Chile en horario de verano)
   workflow_dispatch:
     inputs:
       simulacion:
         description: 'Simulación: solo lee y cuenta, no escribe en Firestore'
         type: boolean
         default: true
+      fecha_corte:
+        description: 'Fecha de corte AAAA-MM-DD (vacio = hoy). Sirve para completar semanas pasadas'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -35,6 +39,7 @@ jobs:
         working-directory: panel-auto
         env:
           DRY: ${{ inputs.simulacion && '1' || '' }}
+          AS_OF: ${{ inputs.fecha_corte }}
           ICU_API_KEY: ${{ secrets.ICU_API_KEY }}
           ICU_MAP: ${{ secrets.ICU_MAP }}
           ICU_MAP_EXTRA: ${{ vars.ICU_MAP_EXTRA }}
