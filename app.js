@@ -321,19 +321,20 @@ function plainOpts(g, arr, sel, label, cols, valFn, neu, act, isOn) {
 }
 const chips = (g, arr, sel, label, valFn) => plainOpts(g, arr, sel, label, autoCols(arr), valFn, GREENG.indexOf(g) < 0);
 const multiChips = (g, arr, sel, label) => plainOpts(g, arr, null, label, autoCols(arr), (i, l) => l, true, 'multi', (l, v) => (sel || []).indexOf(l) >= 0);
-const NAVIC = { semana: 'calendar-dots', biblioteca: 'library', planificar: 'flag', perfil: 'user', panel: 'heartbeat', hoy: 'calendar-check', ruta: 'path', cabina: 'gauge', datos: 'chart-line-up', guia: 'book-open', ajustes: 'gear-six' };
-const TABLBL = { semana: 'Semana', biblioteca: 'Biblioteca', guia: 'Guía', planificar: 'Planificar' };
+const NAVIC = { semana: 'calendar-dots', biblioteca: 'library', planificar: 'flag', perfil: 'user', panel: 'heartbeat', hoy: 'calendar-check', ruta: 'path', cabina: 'gauge', datos: 'chart-line-up', guia: 'book-open', ajustes: 'gear-six', grnt: 'trophy' };
+const TABLBL = { grnt: 'GRNT', semana: 'Semana', biblioteca: 'Biblioteca', guia: 'Guía', planificar: 'Planificar' };
 const sharesKm = () => !(ST.profile && ST.profile.shareKm === false);
 const coachMode = () => { if (!isCoach()) return false; if (UI.mode == null) { let v = null; try { v = localStorage.getItem('camino.mode'); } catch (e) { /* sin almacenamiento */ } UI.mode = v === 'atleta' ? 'atleta' : 'coach'; } return UI.mode === 'coach'; };
 const ATABS = ['hoy', 'datos', 'ruta', 'perfil', 'ajustes', 'guia'], ATABS_P = ['hoy', 'datos', 'ruta', 'planificar', 'perfil', 'ajustes', 'guia'];
 /* Planificar y modo en vivo: solo el coach principal y los atletas a quienes él lo habilita (users/{id}.features.planificar). */
 const plannerOn = () => !!(ST.profile && (ST.profile.role === 'coach' || (ST.profile.features && ST.profile.features.planificar === true)));
 const semanaOn = () => !!(ST.profile && (ST.profile.role === 'coach' || (ST.profile.features && ST.profile.features.semana === true)));
+const grntOn = () => !!(ST.profile && (ST.profile.role === 'coach' || (ST.profile.features && ST.profile.features.grnt === true)));
 const panelFeat = () => !(ST.profile && ST.profile.role !== 'coach' && ST.profile.features && ST.profile.features.panel === false);
 const hasPanel = () => !!(ST.myPanel && ST.myPanel.length) && panelFeat();
-const atabs = () => { const b = plannerOn() ? ATABS_P : ATABS; return b.reduce((o, t) => o.concat(t === 'hoy' ? (semanaOn() ? ['hoy', 'semana'] : (hasPanel() ? ['hoy', 'panel'] : ['hoy'])) : [t]), []); };
+const atabs = () => { const b = plannerOn() ? ATABS_P : ATABS; return b.reduce((o, t) => o.concat(t === 'hoy' ? (semanaOn() ? ['hoy', 'semana'] : (hasPanel() ? ['hoy', 'panel'] : ['hoy'])) : (t === 'ruta' && grntOn() ? ['ruta', 'grnt'] : [t])), []); };
 const asSemOn = () => { const w = UI.asId && ST.athletes.find((x) => x.id === UI.asId); return !!(w && w.features && w.features.semana === true); };
-const tabsIds = () => (isCoach() ? (coachMode() ? (UI.asId ? ['cabina', 'hoy', asSemOn() ? 'semana' : 'panel', 'datos', 'ruta', 'ajustes', 'guia'] : (isOwner() ? ['cabina', 'biblioteca', 'ajustes', 'guia'] : ['cabina', 'ajustes', 'guia'])) : atabs()) : atabs());
+const tabsIds = () => (isCoach() ? (coachMode() ? (UI.asId ? ['cabina', 'hoy', asSemOn() ? 'semana' : 'panel', 'datos', 'ruta', 'ajustes', 'guia'] : (isOwner() ? ['cabina', 'grnt', 'biblioteca', 'ajustes', 'guia'] : ['cabina', 'ajustes', 'guia'])) : atabs()) : atabs());
 /* La Guía de los atletas vive dentro de Ajustes (hide): sigue siendo una ruta válida, pero no ocupa lugar en la barra. */
 const tabs = () => { const ids = tabsIds(), ath = ids.indexOf('perfil') >= 0; return ids.map((id) => ({ id, label: TABLBL[id] || cap(id), ic: NAVIC[id], hide: ath && id === 'guia' })); };
 const navHtml = () => '<div class="inner">' + tabs().filter((t) => !t.hide).map((t) => '<a href="#' + t.id + '"' + (UI.view === t.id || (t.id === 'ajustes' && UI.view === 'guia' && tabs().some((x) => x.hide)) ? ' aria-current="page"' : '') + '>' + ph(t.ic, 26, 'currentColor', UI.view === t.id) + '<span>' + t.label + '</span></a>').join('') + '</div>';
@@ -1987,7 +1988,7 @@ function storyHtml() {
 /* ---------- Render ---------- */
 function applyPrefs() { const r = document.documentElement; if (PREF.calm) r.setAttribute('data-calm', ''); else r.removeAttribute('data-calm'); }
 function applyTone() { const r = document.documentElement; if (PREF.tone === 'auto') r.removeAttribute('data-tone'); else r.setAttribute('data-tone', PREF.tone); }
-const VIEWS = { hoy: viewHoy, semana: viewSemana, panel: () => viewPanel(), datos: viewDatos, ruta: viewRuta, planificar: viewPlanificar, biblioteca: viewBiblioteca, cabina: viewCabina, guia: viewGuia, ajustes: viewAjustes, perfil: viewPerfil };
+const VIEWS = { grnt: () => '', hoy: viewHoy, semana: viewSemana, panel: () => viewPanel(), datos: viewDatos, ruta: viewRuta, planificar: viewPlanificar, biblioteca: viewBiblioteca, cabina: viewCabina, guia: viewGuia, ajustes: viewAjustes, perfil: viewPerfil };
 let softPending = false;
 function soft() { const t = document.activeElement; if (t && /^(TEXTAREA|INPUT)$/.test(t.tagName)) { softPending = true; return; } render(); }
 /* Vista del coach "como atleta": solo lectura. Muestra Hoy o Ruta con el plan, los check-ins y las notas del atleta elegido (lo que su coach ya puede leer por las reglas). */
@@ -2331,15 +2332,34 @@ function viewAs() {
   const bar = '<section class="card col g10" aria-label="Vista de coach" style="border:1.5px dashed var(--accent)"><div class="eyebrow" style="color:var(--accent)">Vista de ' + esc(firstName(who.name)) + ' · solo lectura</div><p class="soft" style="font-size:14px">Así ve la app tu atleta. Los check-ins de esta vista llegan de sus últimos 14 días, así que las insignias pueden verse más bajas que las suyas.</p>' + (UI.view === 'semana' ? '<p class="soft" style="font-size:14px">Semana: aquí ves su plan de Camino y su Panel. Los gráficos de intervalos se leen de su intervals.icu (solo lectura). Si aparecen sin detalle, mira el aviso al pie de la semana.</p>' : '') + '<button type="button" class="chip" data-a="verComoSalir" style="align-self:flex-start">Volver a Cabina</button></section>';
   return html.replace('<div class="stack">', '<div class="stack">' + bar);
 }
+/* GRNT dentro de Camino: la app GRNT (mismo sitio, carpeta /grnt/) se muestra incrustada en la pestaña GRNT.
+   El iframe vive fuera de #view para no recargarse con cada render. Camino le pasa el modo claro/oscuro. */
+const grntMode = () => { const r = document.documentElement, tn = r.getAttribute('data-tone'), th = r.getAttribute('data-theme'); if (tn) return tn === 'dia' ? 'light' : 'dark'; if (th === 'light' || th === 'dark') return th; return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; };
+function grntOff() { const fr = document.getElementById('grntfr'), main = document.getElementById('view'); if (fr) fr.hidden = true; if (main) main.hidden = false; }
+function grntAfter() {
+  const main = document.getElementById('view');
+  if (UI.view !== 'grnt' || !grntOn()) { grntOff(); return; }
+  main.hidden = true;
+  let fr = document.getElementById('grntfr');
+  if (!fr) {
+    fr = document.createElement('iframe'); fr.id = 'grntfr'; fr.className = 'grntfr'; fr.title = 'GRNT: calendario, equipo y perfil de carreras';
+    fr.setAttribute('allow', 'identity-credentials-get'); fr.setAttribute('loading', 'eager');
+    fr.src = new URL('../grnt/', location.href).href + '?embed=1&m=' + grntMode();
+    document.querySelector('.shell').insertBefore(fr, document.getElementById('nav'));
+  }
+  fr.hidden = false;
+  try { fr.contentWindow.postMessage({ grnt: 'mode', m: grntMode() }, location.origin); } catch (e) { /* aún cargando: ya lleva el modo en la dirección */ }
+}
 function render() {
   softPending = false;
   const main = document.getElementById('view'), top = document.getElementById('top'), nav = document.getElementById('nav'), ov = document.getElementById('overlay'), story = document.getElementById('story');
   const st = main.scrollTop;
+  if (!(ST.ready && ST.user && ST.profile)) grntOff();
   if (!ST.ready) { main.innerHTML = viewLoading(); top.innerHTML = topHtml(); nav.innerHTML = ''; ov.hidden = true; story.innerHTML = ''; return; }
   if (!ST.user || !ST.profile) { main.innerHTML = ST.user ? viewLoading() : viewLogin(); top.innerHTML = topHtml(); nav.innerHTML = ''; ov.hidden = true; ov.innerHTML = ''; story.innerHTML = ''; return; }
   const ids = tabs().map((t) => t.id); if (ids.indexOf(UI.view) < 0) UI.view = ids[0];
   main.innerHTML = (UI.asId && isCoach() && (UI.view === 'hoy' || UI.view === 'semana' || UI.view === 'panel' || UI.view === 'datos' || UI.view === 'ruta')) ? viewAs() : VIEWS[UI.view]();
-  panelAfter(); semAfter();
+  panelAfter(); semAfter(); grntAfter();
   main.scrollTop = (UI.lastView === UI.view) ? st : 0; UI.lastView = UI.view;
   top.innerHTML = topHtml(); nav.innerHTML = navHtml();
   const h = ((UI.wk || UI.sd) && UI.asId && isCoach()) ? (asRun(overlayHtml) || '') : overlayHtml(), keep = ov.scrollTop;
@@ -3314,7 +3334,7 @@ document.addEventListener('input', (e) => { if (LV && e.target && e.target.id ==
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && LV && UI.liveOpen && LV.mode !== 'pre' && LV.mode !== 'fin') { lvWake(); render(); } });
 
 /* ---------- v63: Biblioteca (solo coach principal): qué herramientas ve cada atleta, equipo o coach de apoyo ---------- */
-const LIB_TOOLS = [{ id: 'semana', name: 'Semana (nueva)', sub: 'Pestaña Semana: gráficos de intervalos a color, Carrusel/Mosaico y el Panel dentro de ella' }, { id: 'panel', on: true, name: 'Panel semanal', sub: 'Informe de la semana con gráficos (dentro de Semana). Viene activado; apágalo para que el atleta no lo vea' }, { id: 'planificar', name: 'Planificar y modo en vivo', sub: 'Planificar eventos, horarios de controles, nutrición y seguimiento en vivo' }];
+const LIB_TOOLS = [{ id: 'semana', name: 'Semana (nueva)', sub: 'Pestaña Semana: gráficos de intervalos a color, Carrusel/Mosaico y el Panel dentro de ella' }, { id: 'panel', on: true, name: 'Panel semanal', sub: 'Informe de la semana con gráficos (dentro de Semana). Viene activado; apágalo para que el atleta no lo vea' }, { id: 'grnt', name: 'GRNT (calendario del equipo)', sub: 'Pestaña GRNT: calendario de carreras, equipo, invitaciones y perfil de carreras, dentro de Camino' }, { id: 'planificar', name: 'Planificar y modo en vivo', sub: 'Planificar eventos, horarios de controles, nutrición y seguimiento en vivo' }];
 const libOn = (r, t) => { const f = r && r.features, T = LIB_TOOLS.find((x) => x.id === t); return T && T.on ? !(f && f[t] === false) : !!(f && f[t] === true); };
 const libRecips = () => ST.athletes.filter((r) => (r.role === 'athlete' && r.pending !== true) || r.role === 'viewer').sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
 function libGroups() {
