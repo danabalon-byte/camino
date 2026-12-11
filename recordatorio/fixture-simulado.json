@@ -1,0 +1,6 @@
+[
+  {"category": "WORKOUT", "start_date_local": "2026-12-15T07:00:00", "name": "Z2 con cadencia alta (indoor)", "moving_time": 3900, "icu_training_load": 44, "description": "SIMULADO. Pedalea suave y sube a 95–100 rpm en los bloques de 1 min."},
+  {"category": "WORKOUT", "start_date_local": "2026-12-17T07:00:00", "name": "Ramp Test v3", "moving_time": 2400, "icu_training_load": 68, "description": "SIMULADO."},
+  {"category": "WORKOUT", "start_date_local": "2026-12-22T07:00:00", "name": "Comparación de potenciómetros: X-Lab vs Tacx (indoor)", "moving_time": 2640, "icu_training_load": 42, "description": "SIMULADO."},
+  {"category": "NOTE", "start_date_local": "2026-12-15T00:00:00", "name": "Nota que no debe aparecer"}
+]
