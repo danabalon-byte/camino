@@ -6,7 +6,9 @@ on:
     # (12-14 UTC cubren también el segundo aviso de las 10:00 sáb-dom.)
     # El script solo actúa cuando la hora local de Chile coincide.
     - cron: "0 12,13,14 * * *"
-    # 20:00 Chile domingo (resumen) y revisión de respuestas por la noche.
+    # 18:00 Chile: segundo aviso L-V y resumen del domingo (verano 21:00 UTC, invierno 22:00 UTC).
+    - cron: "0 21,22 * * *"
+    # 20:00 Chile: solo revisión de respuestas.
     - cron: "0 23,0 * * *"
   workflow_dispatch:
     inputs:
