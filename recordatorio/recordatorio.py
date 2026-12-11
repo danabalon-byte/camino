@@ -167,6 +167,34 @@ def respuestas():
         telegram("getUpdates", offset=ups[-1]["update_id"] + 1, timeout=0)
 
 
+def horas(hoy):
+    """Estadística de la hora de inicio de las actividades (solo agregados; nada personal al registro)."""
+    atleta = os.environ["INTERVALS_ATLETA"]
+    cred = base64.b64encode(f"API_KEY:{os.environ['INTERVALS_API_KEY']}".encode()).decode()
+    desde = (hoy - timedelta(days=150)).date().isoformat()
+    q = urllib.parse.urlencode({"oldest": desde, "newest": hoy.date().isoformat(),
+                                "fields": "start_date_local,type,trainer,moving_time"})
+    acts = http(f"https://intervals.icu/api/v1/athlete/{atleta}/activities?{q}",
+                headers={"Authorization": f"Basic {cred}"})
+    mins = {"semana": [], "finde": [], "indoor": [], "outdoor": []}
+    for a in acts:
+        t = a.get("start_date_local") or ""
+        if len(t) < 16 or (a.get("moving_time") or 0) < 1200:
+            continue
+        d = datetime.strptime(t[:10], "%Y-%m-%d")
+        m = int(t[11:13]) * 60 + int(t[14:16])
+        mins["finde" if d.weekday() >= 5 else "semana"].append(m)
+        mins["indoor" if a.get("trainer") else "outdoor"].append(m)
+    def r(xs):
+        if not xs:
+            return "sin datos"
+        xs = sorted(xs)
+        f = lambda m: f"{m // 60:02d}:{m % 60:02d}"
+        return f"n={len(xs)} · P25 {f(xs[len(xs) // 4])} · mediana {f(xs[len(xs) // 2])} · P75 {f(xs[3 * len(xs) // 4])}"
+    for k, v in mins.items():
+        print(f"Hora de inicio ({k}): {r(v)}")
+
+
 def main():
     hoy = ahora()
     modo = os.environ.get("MODO", "auto")
@@ -182,6 +210,8 @@ def main():
         diario(hoy)
     elif modo == "semanal":
         semanal(hoy)
+    elif modo == "horas":
+        horas(hoy)
     respuestas()  # siempre procesa respuestas pendientes (Telegram las guarda 24 h)
 
 
