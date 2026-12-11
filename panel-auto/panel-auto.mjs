@@ -1,5 +1,5 @@
 // Panel semanal automático de Camino: arma el BORRADOR de cada atleta desde intervals.icu y lo guarda en users/{uid}/panel/{AAAA-Www}.
-// Nunca aprueba: el atleta no lo ve hasta que el coach lo apruebe en la app. Se ejecuta en GitHub Actions (registros públicos): no se imprimen correos, IDs ni datos.
+// Publica solo las cifras (status approved) para que Camino se mantenga al día sin pasos manuales; los textos del coach se conservan si ya existen. Se ejecuta en GitHub Actions (registros públicos): no se imprimen correos, IDs ni datos.
 // Reglas de escritura: solo crea el documento si no existe, o refresca uno propio (src='auto') que sigue en borrador; conserva los textos ya editados.
 import admin from 'firebase-admin';
 import { buildPanel, validarPanel } from './panel-core.mjs';
@@ -45,7 +45,7 @@ for (const [email, icu] of Object.entries(map)) {
     if (!DRY) {
       const ref = db.doc('users/' + uid + '/panel/' + first.id), cur = await ref.get();
       existing = cur.exists ? cur.data() : null;
-      if (existing && !(existing.src === 'auto' && existing.status === 'draft')) { skipped++; console.log('Atleta ' + i + ': el Panel ' + first.id + ' ya existe (aprobado o cargado a mano), no se toca'); continue; }
+      if (existing && !(existing.src === 'auto')) { skipped++; console.log('Atleta ' + i + ': el Panel ' + first.id + ' ya existe (aprobado o cargado a mano), no se toca (cargado a mano)'); continue; }
     }
     const res = existing ? buildPanel({ acts, details, events: evs, wellness: well, prev, existing, asOf }) : first;
     const errs = validarPanel(res.doc);
