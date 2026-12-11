@@ -124,7 +124,7 @@ def diario(hoy, tarde=False):
     for fecha, e in ev:
         txt = f"<b>Hoy {fecha_larga(fecha)}</b>\n{linea(e)}"
         if tarde:
-            txt = "<b>Ya es la hora de tu sesión</b>\n" + txt.split("\n", 1)[1]
+            txt = "<b>Recordatorio: hoy tienes sesión</b>\n" + txt.split("\n", 1)[1]
         desc = (e.get("description") or "").strip()
         if desc and not tarde:
             txt += "\n\n" + html.escape(desc[:600])
@@ -203,10 +203,10 @@ def main():
     if modo == "auto":
         if hoy.hour == 9:
             modo = "diario"
-        elif hoy.hour == 20 and hoy.weekday() == 6:
+        elif hoy.hour == 18 and hoy.weekday() == 6:
             modo = "semanal"
-        # Segundo aviso a la hora habitual de inicio (mediana histórica): 20:00 L-V, 10:00 sáb-dom.
-        elif (hoy.hour == 20 and hoy.weekday() < 5) or (hoy.hour == 10 and hoy.weekday() >= 5):
+        # Segundo aviso a la hora habitual de inicio (mediana histórica): 18:00 L-V, 10:00 sáb-dom.
+        elif (hoy.hour == 18 and hoy.weekday() < 5) or (hoy.hour == 10 and hoy.weekday() >= 5):
             modo = "tarde"
         else:
             modo = "respuestas"
