@@ -113,7 +113,7 @@ def sin_atleta():
     return False
 
 
-def diario(hoy):
+def diario(hoy, tarde=False):
     if sin_atleta():
         return
     d = hoy.date()
@@ -123,8 +123,10 @@ def diario(hoy):
         return
     for fecha, e in ev:
         txt = f"<b>Hoy {fecha_larga(fecha)}</b>\n{linea(e)}"
+        if tarde:
+            txt = "<b>Ya es la hora de tu sesión</b>\n" + txt.split("\n", 1)[1]
         desc = (e.get("description") or "").strip()
-        if desc:
+        if desc and not tarde:
             txt += "\n\n" + html.escape(desc[:600])
         txt += "\n\nCuando termines, toca un botón."
         enviar(os.environ.get("TELEGRAM_CHAT_ATLETA", "SIMULADO"), txt,
@@ -203,11 +205,16 @@ def main():
             modo = "diario"
         elif hoy.hour == 20 and hoy.weekday() == 6:
             modo = "semanal"
+        # Segundo aviso a la hora habitual de inicio (mediana histórica): 20:00 L-V, 10:00 sáb-dom.
+        elif (hoy.hour == 20 and hoy.weekday() < 5) or (hoy.hour == 10 and hoy.weekday() >= 5):
+            modo = "tarde"
         else:
             modo = "respuestas"
     print(f"Hora Chile: {hoy:%Y-%m-%d %H:%M} · modo: {modo}")
     if modo == "diario":
         diario(hoy)
+    elif modo == "tarde":
+        diario(hoy, tarde=True)
     elif modo == "semanal":
         semanal(hoy)
     elif modo == "horas":
