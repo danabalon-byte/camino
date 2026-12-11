@@ -32,7 +32,9 @@ def ahora():
 
 
 def http(url, data=None, headers=None):
-    req = urllib.request.Request(url, data=data, headers=headers or {})
+    h = {"User-Agent": "camino-recordatorio/1.0 (+github.com/danabalon-byte/camino)"}
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read().decode())
