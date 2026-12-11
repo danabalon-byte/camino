@@ -1159,9 +1159,10 @@ function viewGuia() {
 
 
 /* ---------- Versión y novedades ---------- */
-const APP_VER = 81; // versión de las Novedades (tour). El aviso de actualización usa SW_VER, que sigue al número de camino-shell-v en sw.js.
-const SW_VER = 83;
+const APP_VER = 82; // versión de las Novedades (tour). El aviso de actualización usa SW_VER, que sigue al número de camino-shell-v en sw.js.
+const SW_VER = 84;
 const NEWS = [
+  'Gym: ahora eliges Tren superior · empuje o tracción, y Tren inferior. La primera pantalla del post-entreno es “¿Qué hiciste?” y la segunda “¿Cómo te sientes hoy?”. Nueva guía “Registrar gym”.',
   'Nuevo botón "Reg PC" junto a cada control de Planificar: tócalo al pasar por un control para registrar la hora, sin necesidad de abrir el modo en vivo. Tócalo otra vez para quitar el registro.',
   'Cambiar de día: en Tu semana puedes mover un entrenamiento futuro a otro día; el cambio queda en intervals.icu y llega a tu Garmin. Hay un tutorial nuevo en la Guía.',
   'Nuevo menú Panel: tu semana en datos, con tarjetas que se dan vuelta, sesión por sesión, calendario de lo programado y lo hecho, logros y misiones. Aparece cuando tu entrenador aprueba tu primer informe.',
@@ -1286,6 +1287,27 @@ const TUT = {
       { at: 'm-two', say: '¿Entrenaste dos veces hoy? Toca <b>Segunda sesión</b> y repite el registro. Quedan las dos en el mismo día.' }
     ]
   },
+  gym: {
+    t: 'Registrar gym', ic: 'hoy', sub: 'Qué trabajaste, cómo quedaste y cómo te sientes',
+    mock: () => tmTop() + '<div class="tmtiles" id="g-types"><span class="tmt">' + ph('bicycle', 16) + 'Bici</span><span class="tmt" data-on="0">' + ph('barbell', 16) + 'Gym</span></div>'
+      + '<div class="tmc col g6" id="g-focus"><div class="row g6 wrap"><span class="tmopt" data-on="1">Tren inferior</span><span class="tmopt" data-on="9">Empuje</span><span class="tmopt" data-on="9">Tracción</span><span class="tmopt">Completo</span></div><span class="tml" style="width:70%"></span></div>'
+      + '<div class="tmc row g10" id="g-zones" style="align-items:center"><div class="tmfig">' + gzFigure('front', { chest: 1, shoulders: 1, triceps: 1 }, null) + '</div><div class="col g6" style="flex:1">' + tmL(80) + tmL(55) + '</div></div>'
+      + '<div class="tmc col g6" id="g-dur"><div class="tmpo"><span>-30</span><span data-on="3">30-60</span><span>60-90</span><span>+90</span></div></div>'
+      + '<div class="tmc col g6" id="g-rpe"><div class="tmrpe">' + [1,2,3,4,5,6,7,8,9,10].map((n) => '<i style="height:' + (14 + n * 5) + 'px"' + (n === 7 ? ' data-on="4"' : '') + '></i>').join('') + '</div></div>'
+      + '<div class="tmc row g6" id="g-feel"><span class="tmopt">Frescos</span><span class="tmopt" data-on="5">Algo cargados</span><span class="tmopt">Muy cargados</span></div>'
+      + '<div class="tmpill" id="g-two">+ Segunda sesión</div>'
+      + '<div class="tmc col g6" id="g-mood"><b style="font-size:12px">¿Cómo te sientes hoy?</b><div class="row g6 wrap"><span class="tmopt">Cansado</span><span class="tmopt" data-on="7">Bien</span><span class="tmopt">Con energía</span></div></div>',
+    steps: [
+      { at: 'g-types', say: 'En <b>Hoy → Sensaciones post-entreno</b> la <b>primera pantalla</b> es <b>¿Qué hiciste?</b>. Elige <b>Gym</b>.' },
+      { at: 'g-focus', say: 'Después <b>¿Qué trabajaste?</b>: <b>Tren inferior</b>, <b>Tren superior · empuje</b> (pecho, hombros, tríceps), <b>Tren superior · tracción</b> (espalda, bíceps) o <b>Cuerpo completo</b>.' },
+      { at: 'g-zones', say: 'Toca la <b>figura humana</b> para marcar los músculos que trabajaste y con qué intensidad. Cambia entre Frente y Espalda.' },
+      { at: 'g-dur', say: 'Elige cuántos <b>minutos</b> trabajaste, aproximado.' },
+      { at: 'g-rpe', say: 'Marca tu <b>esfuerzo</b> (RPE) tocando una barra: más alta, más duro.' },
+      { at: 'g-feel', say: 'Cuéntanos <b>cómo quedó esa zona</b> (frescos, algo cargados o muy cargados). La pregunta cambia según lo que trabajaste.' },
+      { at: 'g-two', say: 'Si hoy hiciste <b>otro tipo de gym</b> (por ejemplo empuje en la mañana y piernas en la tarde) o gym más bici, toca <b>Segunda sesión</b>. Quedan las dos el mismo día.' },
+      { at: 'g-mood', say: 'La <b>segunda pantalla</b> es <b>¿Cómo te sientes hoy?</b>. Después siguen comida e hidratación y molestias, que son opcionales.' }
+    ]
+  },
   datos: {
     t: 'Datos', ic: 'datos', sub: 'Aptitud, fatiga y forma',
     mock: () => tmTop() + '<div class="tmc row g10" id="m-load" style="align-items:flex-end"><b style="font-size:26px">385</b><span class="tmrpe" style="flex:1;height:30px"><i style="height:60%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:80%"></i></span></div><div class="tmc col g6" id="m-forma"><div class="tm3"><b style="color:var(--good)">+12</b><b style="color:var(--accent2)">47</b><b style="color:var(--accent)">35</b></div><div class="tmgauge"><i></i></div></div><div class="row g6" id="m-rng"><span class="tmchip2">30 d</span><span class="tmchip2">60 d</span><span class="tmchip2" data-on="2">90 d</span></div><div class="row between"><span class="tml" style="width:40%"></span><span class="tmchip2" id="m-zoom">Ampliar</span></div><div class="tmc" id="m-chart"><svg viewBox="0 0 200 70" width="100%" height="70" aria-hidden="true"><path d="M0 50 C30 48 40 20 70 30 S110 52 140 34 S180 20 200 28" fill="none" stroke="var(--accent)" stroke-width="2.5"/><path d="M0 56 C40 54 80 46 120 44 S170 40 200 38" fill="none" stroke="var(--accent2)" stroke-width="2.5"/></svg></div><div class="row between tmc" id="m-sw-row"><span class="tml" style="width:50%"></span>' + tmSw('m-sw', 5) + '</div><div class="tmc" id="m-bars"><div class="tmwk"><i style="height:30%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:90%"></i><i style="height:40%"></i></div></div>' + tmNav(TNAV()),
@@ -1343,7 +1365,7 @@ const TUT = {
   }
 };
 const tutIc = (id) => ph(NAVIC[id] || 'calendar-check', 24, 'var(--accent)');
-const tutIds = () => ['hoy', 'mover', 'registro', 'datos', 'ruta', 'ajustes'].filter((k) => !isCoach() || k !== 'hoy' || true).concat(isCoach() ? ['cabina'] : []).concat(['guia']);
+const tutIds = () => ['hoy', 'mover', 'registro', 'gym', 'datos', 'ruta', 'ajustes'].filter((k) => !isCoach() || k !== 'hoy' || true).concat(isCoach() ? ['cabina'] : []).concat(['guia']);
 
 /* ---------- Guía en pantalla: Cambiar de día (sobre las pantallas reales, en modo práctica: no mueve nada) ---------- */
 let TM = null;
@@ -1579,7 +1601,7 @@ function viewAjustes() {
 /* ---------- Sesiones del día (bici, gym, otra) ---------- */
 const BKINDS = { gravel: 'Gravel', ruta: 'Ruta', mtb: 'MTB' };
 const KIND_LABEL = { gravel: 'Gravel', ruta: 'Ruta', mtb: 'MTB', gym: 'Gym', otra: 'Otra' };
-const GFOCUS = ['Piernas', 'Tren superior', 'Cuerpo completo', 'Core y movilidad'];
+const GFOCUS = ['Tren inferior', 'Tren superior · empuje', 'Tren superior · tracción', 'Cuerpo completo', 'Core y movilidad'];
 const GDUR = ['Menos de 30 min', '30-60 min', '60-90 min', 'Más de 90 min'];
 const DURMIN = [20, 45, 75, 100];
 const GLEGS = ['Frescas', 'Algo cargadas', 'Muy cargadas'];
@@ -1656,11 +1678,11 @@ function sessLine(S, a) {
   const sub = [S.rpe ? 'Esfuerzo ' + S.rpe : '', k === 'gym' && (g.feel != null || g.legs != null) ? (g.feel != null ? 'carga ' : 'piernas ') + (g.feel != null ? GFEEL_N[g.feel] : String(at(GLEGS, g.legs)).toLowerCase()) : '', (k === 'gym' && gzList(S).length ? 'zonas: ' + gzList(S).slice(0, 3).map((z) => z[1].toLowerCase()).join(', ') + (gzList(S).length > 3 ? ' +' + (gzList(S).length - 3) : '') : ''), (k === 'gym' && gzMol(S).length ? 'molestia en ' + gzMol(S).map((z) => z[1].toLowerCase()).join(', ') : ''), BKINDS[k] && S.heat != null ? String(at(HEAT, S.heat)).toLowerCase() : '', (() => { const L = sessLoad(S, a); return L.tss != null ? (L.src === 'rpe' ? '≈' : '') + L.tss + ' TSS' : ''; })()].filter(Boolean).join(' · ');
   return { k, title, sub };
 }
-const stepList = (f) => (f.kind === 'post' ? (f.needMood ? ['mood'] : []).concat(f.d && f.d.tipo === 'gym' ? ['sesion', 'fuel', 'molestia'] : ['sesion', 'how', 'fuel', 'molestia']) : (f.kind === 'skip' ? (['mood', 'skip']).concat(((f.d && f.d.skipItems) || []).indexOf('Malestar físico') >= 0 ? ['molestia'] : []) : ['mood', 'molestia']));
-const GFEEL_WHO = { 'Piernas': ['¿Cómo quedaron tus piernas?', ['Frescas', 'Algo cargadas', 'Muy cargadas']], 'Tren superior': ['¿Cómo quedaron brazos, pecho y espalda?', ['Frescos', 'Algo cargados', 'Muy cargados']], 'Core y movilidad': ['¿Cómo quedó tu zona media?', ['Fresca', 'Algo cargada', 'Muy cargada']] };
+const stepList = (f) => (f.kind === 'post' ? ['sesion'].concat(f.needMood ? ['mood'] : []).concat(f.d && f.d.tipo === 'gym' ? ['fuel', 'molestia'] : ['how', 'fuel', 'molestia']) : (f.kind === 'skip' ? (['mood', 'skip']).concat(((f.d && f.d.skipItems) || []).indexOf('Malestar físico') >= 0 ? ['molestia'] : []) : ['mood', 'molestia']));
+const GFEEL_WHO = { 'Tren inferior': ['¿Cómo quedaron tus piernas?', ['Frescas', 'Algo cargadas', 'Muy cargadas']], 'Tren superior · empuje': ['¿Cómo quedaron pecho, hombros y tríceps?', ['Frescos', 'Algo cargados', 'Muy cargados']], 'Tren superior · tracción': ['¿Cómo quedaron espalda, bíceps y antebrazos?', ['Frescos', 'Algo cargados', 'Muy cargados']], 'Piernas': ['¿Cómo quedaron tus piernas?', ['Frescas', 'Algo cargadas', 'Muy cargadas']], 'Tren superior': ['¿Cómo quedaron brazos, pecho y espalda?', ['Frescos', 'Algo cargados', 'Muy cargados']], 'Core y movilidad': ['¿Cómo quedó tu zona media?', ['Fresca', 'Algo cargada', 'Muy cargada']] };
 const GFEEL_DEF = ['¿Cómo quedó tu cuerpo?', ['Fresco', 'Algo cargado', 'Muy cargado']];
 const GFEEL_N = ['fresco', 'algo cargado', 'muy cargado'];
-const gymFields = (d) => '<div class="col g10"><div style="font-weight:600">¿Qué trabajaste?</div>' + plainOpts('gfocus', GFOCUS, d.gfocus, 'Foco', 2, (i, l) => l) + '</div>' + gzBlock(d)
+const gymFields = (d) => '<div class="col g10"><div class="row between g8"><div style="font-weight:600">¿Qué trabajaste?</div><button type="button" class="chip" data-a="tutOpen" data-v="gym">¿Cómo se registra?</button></div>' + plainOpts('gfocus', GFOCUS, d.gfocus, 'Foco', 2, (i, l) => l) + '</div>' + gzBlock(d)
   + '<div class="col g10"><div style="font-weight:600">¿Cuántos minutos trabajaste?</div>' + plainOpts('gdur', GDURS, d.gdur, 'Minutos', 4) + '</div>'
   + '<div class="col g10"><div style="font-weight:600">¿Qué tan duro fue? <span class="muted" style="font-weight:500;font-size:14px">(1 muy suave, 10 máximo)</span></div>' + rpeBar(d.rpe) + '</div>'
   + (() => { const q = GFEEL_WHO[d.gfocus] || GFEEL_DEF; return '<div class="col g10"><div style="font-weight:600">' + q[0] + '</div>' + chips('gfeel', q[1], d.gfeel, 'Carga tras el gym') + '<p class="muted" style="font-size:14px;margin:0">Si alguna zona quedó con molestia, márcala arriba: tu coach la ve.</p></div>'; })();
@@ -1802,7 +1824,7 @@ const PSEC = [
   { id: 's8', g: 'gymp', t: 'Gimnasio y fuerza', sub: 'Rutina, días y objetivo', f: [
     { p: 'gymp.does', y: 'one', l: '¿Haces gimnasio?', c: 1, o: ['Sí', 'No'] },
     { p: 'gymp.days', y: 'multi', l: 'Días de gimnasio', c: 1, o: PF_DAYS },
-    { p: 'gymp.focus', y: 'multi', l: 'Foco habitual', c: 1, o: ['Piernas', 'Tren superior', 'Cuerpo completo', 'Core y movilidad'] },
+    { p: 'gymp.focus', y: 'multi', l: 'Foco habitual', c: 1, o: ['Piernas', 'Tren superior · empuje', 'Tren superior · tracción', 'Tren superior', 'Cuerpo completo', 'Core y movilidad'] },
     { p: 'gymp.exp', y: 'one', l: 'Experiencia con pesas', c: 1, o: ['Principiante', 'Intermedio', 'Avanzado'] }] }
 ];
 const PF_MIN = [['birthDate', 'fecha de nacimiento'], ['heightCm', 'estatura'], ['sport', 'disciplina'], ['goals.objA', 'objetivo A'], ['avail.days', 'días disponibles']];
