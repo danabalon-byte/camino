@@ -70,9 +70,10 @@ service cloud.firestore {
         (isCoachOf(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['features'])
           && request.resource.data.features is map
-          && request.resource.data.features.keys().hasOnly(['planificar', 'semana'])
+          && request.resource.data.features.keys().hasOnly(['planificar', 'semana', 'grnt'])
           && request.resource.data.features.get('planificar', false) is bool
-          && request.resource.data.features.get('semana', false) is bool)
+          && request.resource.data.features.get('semana', false) is bool
+          && request.resource.data.features.get('grnt', false) is bool)
         ||
         (isCoach() && resource.data.get('role', '') == 'viewer' && resource.data.get('coachId', '') == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['access'])
