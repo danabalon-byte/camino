@@ -2,9 +2,9 @@ name: recordatorio-telegram
 
 on:
   schedule:
-    # 07:00 Chile (verano UTC-3 = 10:00 UTC; invierno UTC-4 = 11:00 UTC).
+    # 09:00 Chile (verano UTC-3 = 12:00 UTC; invierno UTC-4 = 13:00 UTC).
     # El script solo actúa cuando la hora local de Chile coincide.
-    - cron: "0 10,11 * * *"
+    - cron: "0 12,13 * * *"
     # 20:00 Chile domingo (resumen) y revisión de respuestas por la noche.
     - cron: "0 23,0 * * *"
   workflow_dispatch:
