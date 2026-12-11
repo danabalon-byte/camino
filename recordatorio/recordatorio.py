@@ -171,7 +171,7 @@ def main():
     hoy = ahora()
     modo = os.environ.get("MODO", "auto")
     if modo == "auto":
-        if hoy.hour == 7:
+        if hoy.hour == 9:
             modo = "diario"
         elif hoy.hour == 20 and hoy.weekday() == 6:
             modo = "semanal"

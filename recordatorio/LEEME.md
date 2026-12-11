@@ -15,7 +15,7 @@ Archivos: `recordatorio.py` (solo biblioteca estándar, sin instalar nada), `.gi
 3. Cargar los chat_id como secretos y lanzar una prueba manual (`workflow_dispatch`, modo `diario`).
 
 ## Comportamiento
-- 07:00 Chile: sesión del día con botones Hecho / No pude. Sin sesión, no envía.
+- 09:00 Chile: sesión del día con botones Hecho / No pude. Sin sesión, no envía.
 - Domingo 20:00: resumen de la semana siguiente.
 - Cada ejecución lee las respuestas pendientes (Telegram las conserva 24 h) y avisa a Diego.
 - La hora de Chile se resuelve en el script (verano e invierno), por eso hay dos cron en UTC.
