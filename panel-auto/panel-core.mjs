@@ -86,7 +86,7 @@ export function buildPanel({ acts, details = {}, events = [], wellness = [], pre
   const hist = (acts || []).filter((a) => CYC.has(a.type) && D.test(dayOf(a)) && dayOf(a) >= histFrom && dayOf(a) <= asOf).sort((p, q) => (String(p.start_date_local) < String(q.start_date_local) ? -1 : 1)).slice(-80).map((a) => ({ f: dayOf(a), w: isoWeek(dayOf(a)), fc: rnd(a.average_heartrate), m: rnd((a.moving_time || 0) / 60), i: rnd(a.icu_intensity), c: rnd(a.icu_training_load) }));
 
   const texts = existing && existing.texts ? existing.texts : { gaps };
-  const doc = { status: 'draft', week: wk, weekStart, asOf, partial: asOf < addDays(weekStart, 6), sessions, blocks, plan, weeks, hist, texts, src: 'auto', genAt: now, approvedAt: null, updatedAt: now };
+  const doc = { status: 'approved', week: wk, weekStart, asOf, partial: asOf < addDays(weekStart, 6), sessions, blocks, plan, weeks, hist, texts, src: 'auto', genAt: now, approvedAt: now, updatedAt: now };
   if (refs) doc.refs = refs;
   return { id: asOf.slice(0, 4) + '-W' + String(wk).padStart(2, '0'), doc: clean(doc) };
 }
